@@ -1,0 +1,278 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Finals Grading System</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="A weighted grading system for Midterm activities including Quiz, Laboratory, Assignment, Attendance, and Major Exams." />
+  
+  <!-- External CSS -->
+  <link rel="stylesheet" href="style.css" />
+  
+  <!-- Google Fonts -->
+  <link rel="stylesheet" href="https://renmargradingsystem.web.app/style.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+</head>
+<body>
+  <div class="card">
+    <div class="status-bar">
+      <div id="connection-status" class="status-pill status-online">
+        <span class="status-dot"></span>
+        <span id="status-text">Connected</span>
+      </div>
+      <div id="auth-section" class="auth-section">
+        <button id="login-btn" class="btn-auth" onclick="loginWithGoogle()">Login</button>
+        <div id="user-info" class="user-info" style="display: none;">
+          <img id="user-photo" src="" alt="Profile" />
+          <span id="user-name"></span>
+          <button class="btn-logout" onclick="logout()">&times;</button>
+        </div>
+      </div>
+    </div>
+    <div class="card-inner">
+      <div class="card-header">
+        <div>
+          <div class="mascot-wrapper">
+            <div class="mascot" id="gradeMascot">
+              <div class="mascot-face" id="mascotFace">🙂</div>
+            </div>
+            <div>
+              <div class="mascot-label">Student Performance</div>
+            </div>
+          </div>
+          <h1>Finals Grading System</h1>
+          <p class="subtitle">Calculate grades based on weighted midterm criteria (Quiz 20%, Lab 30%, etc.).</p>
+        </div>
+        <span class="badge">Finals Activity</span>
+      </div>
+
+      <form id="gradeForm" onsubmit="event.preventDefault(); calculateGrade();">
+        <div class="section-label">Student Details</div>
+        <div class="field">
+          <label for="studentName"><span class="icon-dot"></span>Student Name</label>
+          <input id="studentName" type="text" placeholder="Full name" required />
+        </div>
+        <div class="field">
+          <label for="section"><span class="icon-dot"></span>Section</label>
+          <input id="section" type="text" placeholder="e.g. 10-A" required />
+        </div>
+
+        <div class="section-label">Assessment Marks (0-100)</div>
+        <div class="field">
+          <label><span class="icon-dot"></span>Quiz (20%) <button type="button" class="add-btn" onclick="addField('quiz-container', 'Quiz mark')">+</button></label>
+          <div id="quiz-container" class="dynamic-container">
+            <div class="input-group">
+              <input name="quiz" type="number" min="0" max="100" placeholder="Quiz mark" required />
+            </div>
+          </div>
+        </div>
+        <div class="field">
+          <label><span class="icon-dot"></span>Laboratory (30%) <button type="button" class="add-btn" onclick="addField('lab-container', 'Lab mark')">+</button></label>
+          <div id="lab-container" class="dynamic-container">
+            <div class="input-group">
+              <input name="lab" type="number" min="0" max="100" placeholder="Lab mark" required />
+            </div>
+          </div>
+        </div>
+        <div class="field">
+          <label><span class="icon-dot"></span>Assignment (10%) <button type="button" class="add-btn" onclick="addField('assignment-container', 'Assignment mark')">+</button></label>
+          <div id="assignment-container" class="dynamic-container">
+            <div class="input-group">
+              <input name="assignment" type="number" min="0" max="100" placeholder="Assignment mark" required />
+            </div>
+          </div>
+        </div>
+        <div class="field">
+          <label for="attendance"><span class="icon-dot"></span>Attendance (10%)</label>
+          <input id="attendance" type="number" min="0" max="100" placeholder="Attendance mark" required />
+        </div>
+        <div class="field full-width">
+          <label for="exam"><span class="icon-dot"></span>Major Exam (30%)</label>
+          <input id="exam" type="number" min="0" max="100" placeholder="Exam mark" required />
+        </div>
+
+        <div class="field full-width">
+          <span class="error" id="error"></span>
+        </div>
+
+        <div class="actions full-width">
+          <button type="button" class="btn-secondary" onclick="clearForm()">Clear</button>
+          <button type="submit" class="btn-primary">Calculate &amp; Save</button>
+        </div>
+      </form>
+
+      <div class="results" id="results">
+        <div class="result-block">
+          <span class="result-label">Raw Grade</span>
+          <span class="result-value" id="total">0.00</span>
+        </div>
+        <div class="result-block">
+          <span class="result-label">Weighted %</span>
+          <span class="result-value" id="average">0.00%</span>
+        </div>
+        <div class="grade-pill grade-F" id="gradePill">
+          <span id="grade">N/A</span>
+        </div>
+      </div>
+
+      <div class="records-section">
+        <div class="records-header">
+          <div>
+            <div class="records-title">Saved Grade Records</div>
+            <div class="records-subtitle">Summary of midterm assessments and final grades.</div>
+          </div>
+          <div class="records-actions">
+            <button type="button" class="btn-tertiary" onclick="exportCSV()">Export CSV</button>
+          </div>
+        </div>
+
+        <div class="table-wrapper">
+          <table id="recordsTable">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Name</th>
+                <th>Sec</th>
+                <th>Quiz</th>
+                <th>Lab</th>
+                <th>Asgn</th>
+                <th>Attn</th>
+                <th>Exam</th>
+                <th>Grade</th>
+              </tr>
+            </thead>
+            <tbody id="recordsBody">
+              <tr>
+                <td colspan="9" class="empty-state">No records saved yet.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Application Script -->
+<script>
+  let records = [];
+  
+  function getAverage(name) {
+    const inputs = document.querySelectorAll(`input[name="${name}"]`);
+    let total = 0;
+  
+    inputs.forEach(input => {
+      total += Number(input.value) || 0;
+    });
+  
+    return inputs.length ? total / inputs.length : 0;
+  }
+  
+  function calculateGrade() {
+    const studentName = document.getElementById("studentName").value.trim();
+    const section = document.getElementById("section").value.trim();
+  
+    const quiz = getAverage("quiz");
+    const lab = getAverage("lab");
+    const assignment = getAverage("assignment");
+    const attendance = Number(document.getElementById("attendance").value) || 0;
+    const exam = Number(document.getElementById("exam").value) || 0;
+  
+    if (!studentName || !section) {
+      document.getElementById("error").textContent = "Please fill in student name and section.";
+      return;
+    }
+  
+    const finalGrade =
+      quiz * 0.20 +
+      lab * 0.30 +
+      assignment * 0.10 +
+      attendance * 0.10 +
+      exam * 0.30;
+  
+    document.getElementById("total").textContent = finalGrade.toFixed(2);
+    document.getElementById("average").textContent = finalGrade.toFixed(2) + "%";
+  
+    let rating = "F";
+    if (finalGrade >= 90) rating = "A";
+    else if (finalGrade >= 80) rating = "B";
+    else if (finalGrade >= 70) rating = "C";
+    else if (finalGrade >= 60) rating = "D";
+  
+    document.getElementById("grade").textContent = rating;
+  
+    records.push({
+      name: studentName,
+      section,
+      quiz,
+      lab,
+      assignment,
+      attendance,
+      exam,
+      grade: finalGrade.toFixed(2)
+    });
+  
+    renderRecords();
+    localStorage.setItem("finalsRecords", JSON.stringify(records));
+  
+    document.getElementById("error").textContent = "";
+  }
+  
+  function renderRecords() {
+    const tbody = document.getElementById("recordsBody");
+    tbody.innerHTML = "";
+  
+    records.forEach((record, index) => {
+      tbody.innerHTML += `
+        <tr>
+          <td>${index + 1}</td>
+          <td>${record.name}</td>
+          <td>${record.section}</td>
+          <td>${record.quiz.toFixed(2)}</td>
+          <td>${record.lab.toFixed(2)}</td>
+          <td>${record.assignment.toFixed(2)}</td>
+          <td>${record.attendance}</td>
+          <td>${record.exam}</td>
+          <td>${record.grade}</td>
+        </tr>
+      `;
+    });
+  }
+  
+  function clearForm() {
+    document.getElementById("gradeForm").reset();
+    document.getElementById("total").textContent = "0.00";
+    document.getElementById("average").textContent = "0.00%";
+    document.getElementById("grade").textContent = "N/A";
+  }
+  
+  function addField(containerId, placeholder) {
+    const container = document.getElementById(containerId);
+    const input = document.createElement("input");
+  
+    if (containerId.includes("quiz")) input.name = "quiz";
+    if (containerId.includes("lab")) input.name = "lab";
+    if (containerId.includes("assignment")) input.name = "assignment";
+  
+    input.type = "number";
+    input.min = "0";
+    input.max = "100";
+    input.placeholder = placeholder;
+    input.required = true;
+  
+    container.appendChild(input);
+  }
+  
+  function exportCSV() {
+    alert("Export CSV function not added yet.");
+  }
+  
+  window.onload = function () {
+    records = JSON.parse(localStorage.getItem("finalsRecords")) || [];
+    renderRecords();
+  };
+  </script>
+  </body>
+  </html>
+</body>
+</html>
